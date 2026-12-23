@@ -145,7 +145,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:10px 0 24px}
     <div class="card list-card"><h2>✈️ In volo ora <span class="tag" id="count">0</span></h2><div id="flights"><div class="empty">Ascolto il cielo…</div></div></div>
   </section>
   <section class="card"><h2>📒 Passaggi sopra casa <span class="tag" id="passCount">0</span></h2><div id="passages"></div></section>
-  <footer>Dati ADS-B: adsb.lol · airplanes.live · adsb.fi · OpenSky — Rotte/aerei: adsbdb.com — Meteo: Open-Meteo — Mappa: © OpenStreetMap © CARTO</footer>
+  <footer>Dati ADS-B: adsb.lol · airplanes.live · adsb.fi · OpenSky — Rotte/aerei: adsbdb.com — Meteo: Open-Meteo — Mappa: © OpenStreetMap contributors</footer>
 </main>
 <aside id="detail" class="detail hidden"></aside>
 <dialog id="dlg"><form method="dialog" class="dlg">
@@ -474,7 +474,7 @@ function updateStatus(){const el=$('#status');
 /* ================== MAPPA ================== */
 let map;const markers=new Map(),trails=new Map();
 function initMap(){map=L.map('map').setView([CFG.lat,CFG.lon],10);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19,crossOrigin:true}).addTo(map);
  L.marker([CFG.lat,CFG.lon],{icon:L.divIcon({className:'home-ic',html:'<div class="home-pin">🏠</div>',iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:-100}).addTo(map).bindTooltip('Casa');
  L.circle([CFG.lat,CFG.lon],{radius:CFG.passKm*1000,color:'#ff7a59',weight:2,dashArray:'6 6',fillOpacity:.07}).addTo(map).bindTooltip('Zona “sopra casa”');
  L.circle([CFG.lat,CFG.lon],{radius:CFG.radiusKm*1000,color:'#6c8cff',weight:1.5,dashArray:'4 8',fill:false}).addTo(map);}
