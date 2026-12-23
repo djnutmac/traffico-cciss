@@ -1,0 +1,15 @@
+{
+  "name": "Milano Centrale – Partenze e Arrivi",
+  "short_name": "MI Centrale",
+  "description": "Tabellone partenze e arrivi della stazione di Milano Centrale",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0c10",
+  "theme_color": "#0a0c10",
+  "lang": "it",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

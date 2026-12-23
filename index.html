@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Milano Centrale · Partenze &amp; Arrivi</title>
+<meta name="description" content="Tabellone partenze e arrivi della stazione di Milano Centrale">
+<meta name="theme-color" content="#0a0c10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c10; --bg2:#10131a; --panel:#141822; --line:#232838;
+  --ink:#eef0f5; --mute:#8a90a3; --brass:#d9ad5b; --brass2:#f3d28c;
+  --ok:#3ddc97; --warn:#ffb547; --bad:#ff5d6c; --info:#62a8ff;
+  --fr:#c8102e; --ic:#2f6fd6; --reg:#1f9d6b; --ec:#7b5cff; --mxp:#e2384d;
+  --display:"Big Shoulders Display",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(217,173,91,.13), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(98,168,255,.08), transparent 60%),
+    var(--bg);
+  overflow-x:hidden;
+}
+/* Art-deco grid texture */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:linear-gradient(to bottom,#000,transparent 70%)}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,3vw,36px)}
+
+/* ---------- HEADER ---------- */
+header{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;position:relative;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.deco{position:absolute;right:0;top:-10px;width:340px;height:170px;opacity:.18;pointer-events:none}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.35em;color:var(--brass);text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.kicker::before{content:"";width:28px;height:2px;background:var(--brass)}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(44px,8vw,104px);line-height:.86;letter-spacing:.01em;text-transform:uppercase;margin-top:10px}
+h1 span{display:block;-webkit-text-stroke:1.5px var(--brass);color:transparent}
+.clock{text-align:right;position:relative;z-index:1}
+.time{font-family:var(--mono);font-weight:700;font-size:clamp(40px,6vw,72px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.time .sec{color:var(--brass);font-size:.5em;vertical-align:top;margin-left:4px}
+.date{color:var(--mute);font-size:14px;margin-top:8px;text-transform:capitalize}
+
+/* ---------- TICKER ---------- */
+.ticker{margin:18px 0 22px;border:1px solid var(--line);border-radius:999px;overflow:hidden;display:flex;align-items:center;background:rgba(20,24,34,.6);backdrop-filter:blur(6px)}
+.ticker b{flex:none;background:var(--brass);color:#14100a;font-family:var(--mono);font-size:11px;letter-spacing:.2em;padding:9px 16px;text-transform:uppercase}
+.tk{white-space:nowrap;overflow:hidden;flex:1;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.tk span{display:inline-block;padding-left:100%;animation:tick 38s linear infinite;font-size:13.5px;color:#cfd3de}
+@keyframes tick{to{transform:translateX(-100%)}}
+
+/* ---------- HERO NEXT ---------- */
+.top{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin-bottom:22px}
+.card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:22px;padding:22px;position:relative;overflow:hidden}
+.next .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.25em;color:var(--mute);text-transform:uppercase}
+.next .dest{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.4vw,52px);text-transform:uppercase;line-height:1;margin:10px 0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next .row{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap}
+.next .big{font-family:var(--mono);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.next .cd{font-family:var(--mono);color:var(--brass2);font-size:15px}
+.next .plat{position:absolute;right:22px;top:22px;width:96px;height:96px;border-radius:20px;border:2px solid var(--brass);display:grid;place-items:center;text-align:center}
+.next .plat small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--brass)}
+.next .plat strong{font-family:var(--display);font-size:52px;line-height:.9}
+.prog{height:4px;background:var(--line);border-radius:4px;margin-top:18px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass2));width:0;transition:width 1s linear}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{font-family:var(--display);font-size:40px;display:block;line-height:1}
+.stat span{font-size:12px;color:var(--mute)}
+.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--bad)}
+.punct{margin-top:14px;font-size:13px;color:var(--mute)}
+.bar{height:8px;border-radius:8px;background:var(--line);margin-top:8px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+
+/* ---------- CONTROLS ---------- */
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:5px}
+.seg button{position:relative;z-index:1;border:0;background:none;color:var(--mute);font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase;padding:8px 22px;cursor:pointer;transition:color .3s}
+.seg button[aria-selected="true"]{color:#14100a}
+.seg .pill{position:absolute;top:5px;bottom:5px;left:5px;border-radius:12px;background:linear-gradient(135deg,var(--brass2),var(--brass));transition:all .45s cubic-bezier(.7,0,.2,1)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:.2s}
+.chip:hover{color:var(--ink);border-color:#3a4157}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{margin-left:auto;position:relative}
+.search input{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:11px 14px 11px 38px;font-family:var(--sans);font-size:14px;width:240px;outline:none;transition:.2s}
+.search input:focus{border-color:var(--brass);box-shadow:0 0 0 3px rgba(217,173,91,.15)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.5}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* ---------- BOARD ---------- */
+.board{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:rgba(14,17,24,.7)}
+.head,.tr{display:grid;grid-template-columns:92px 150px 1fr 170px 92px;align-items:center;gap:14px;padding:0 22px}
+.head{height:44px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;border-bottom:1px solid var(--line);background:var(--bg2)}
+.head div:last-child{text-align:center}
+.tr{min-height:74px;border-bottom:1px solid rgba(35,40,56,.6);position:relative;perspective:600px;transition:background .2s}
+.tr:hover{background:rgba(255,255,255,.025)}
+.tr:last-child{border-bottom:0}
+.tr.flip{animation:flip .6s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes flip{from{transform:rotateX(-80deg);opacity:0}to{transform:none;opacity:1}}
+.tr.boarding::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--ok);box-shadow:0 0 14px var(--ok);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.tr.cancel .t-time,.tr.cancel .t-dest b{text-decoration:line-through;opacity:.5}
+.t-time{font-family:var(--mono);font-weight:700;font-size:24px;font-variant-numeric:tabular-nums}
+.t-time small{display:block;font-size:12px;color:var(--warn);font-weight:500}
+.t-train{display:flex;align-items:center;gap:8px}
+.badge{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.05em;padding:4px 7px;border-radius:6px;color:#fff;background:#3a4157;min-width:40px;text-align:center}
+.badge.FR,.badge.FA,.badge.FB{background:var(--fr)}
+.badge.IC,.badge.ICN{background:var(--ic)}
+.badge.EC,.badge.EN,.badge.TGV,.badge.NJ{background:var(--ec)}
+.badge.REG,.badge.RV,.badge.S,.badge.R{background:var(--reg)}
+.badge.MXP{background:var(--mxp)}
+.num{font-family:var(--mono);font-size:14px;color:#c9cdd9}
+.t-dest b{font-family:var(--display);font-weight:700;font-size:28px;text-transform:uppercase;letter-spacing:.02em;display:block;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-dest small{color:var(--mute);font-size:12.5px}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.ok{color:var(--ok);background:rgba(61,220,151,.1)}
+.st.warn{color:var(--warn);background:rgba(255,181,71,.1)}
+.st.bad{color:var(--bad);background:rgba(255,93,108,.12)}
+.st.info{color:var(--info);background:rgba(98,168,255,.1)}
+.t-plat{justify-self:center;width:58px;height:52px;border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:30px;background:var(--panel);border:1px solid var(--line)}
+.t-plat.chg{border-color:var(--warn);color:var(--warn);animation:blink 1.2s steps(2) infinite}
+.t-plat.none{color:var(--mute);font-size:20px}
+@keyframes blink{50%{background:rgba(255,181,71,.15)}}
+.empty{padding:60px 20px;text-align:center;color:var(--mute)}
+.skel{height:74px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,transparent,rgba(255,255,255,.04),transparent);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* ---------- FOOTER ---------- */
+footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--mute);align-items:center}
+.src{display:inline-flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.live{background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 2s infinite}
+.dot.demo{background:var(--warn)}
+.refresh{display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;font-family:var(--sans);font-size:12.5px}
+.refresh svg{transition:transform .6s}
+.refresh.spin svg{transform:rotate(360deg)}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:980px){.top{grid-template-columns:1fr}.search{margin-left:0;width:100%}.search input{width:100%}}
+@media (max-width:760px){
+  header{grid-template-columns:1fr}.clock{text-align:left}.deco{display:none}
+  .head{display:none}
+  .tr{grid-template-columns:auto 1fr auto;grid-template-areas:"time dest plat" "train train stat";row-gap:8px;padding:14px 16px}
+  .t-time{grid-area:time}.t-dest{grid-area:dest;min-width:0}.t-plat{grid-area:plat}
+  .t-train{grid-area:train}.t-stat{grid-area:stat;justify-self:end}
+  .t-dest b{font-size:22px;white-space:normal;overflow-wrap:anywhere}.t-time{font-size:20px}
+  .seg button{font-size:18px;padding:8px 16px}
+  .next .plat{width:70px;height:70px}.next .plat strong{font-size:36px}
+  .next .dest{padding-right:80px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <header>
+    <svg class="deco" viewBox="0 0 340 170" aria-hidden="true">
+      <g fill="none" stroke="#d9ad5b" stroke-width="1.2">
+        <path d="M170 170 L170 0"/><path d="M170 170 L40 0"/><path d="M170 170 L300 0"/>
+        <path d="M170 170 L0 40"/><path d="M170 170 L340 40"/><path d="M170 170 L0 110"/><path d="M170 170 L340 110"/>
+        <circle cx="170" cy="170" r="60"/><circle cx="170" cy="170" r="100"/><circle cx="170" cy="170" r="140"/>
+      </g>
+    </svg>
+    <div>
+      <div class="kicker">Stazione · MI 1931</div>
+      <h1>Milano<span>Centrale</span></h1>
+    </div>
+    <div class="clock">
+      <div class="time" id="time">--:--<span class="sec">--</span></div>
+      <div class="date" id="date"></div>
+    </div>
+  </header>
+
+  <div class="ticker" aria-hidden="true"><b>Info</b><div class="tk"><span id="ticker">Caricamento informazioni di circolazione…</span></div></div>
+
+  <section class="top">
+    <div class="card next" id="next" aria-live="polite">
+      <div class="lbl" id="nextLbl">Prossima partenza</div>
+      <div class="dest" id="nextDest">—</div>
+      <div class="row">
+        <div><div class="big" id="nextTime">--:--</div><div class="cd" id="nextCd"></div></div>
+        <div class="t-train" id="nextTrain"></div>
+        <div id="nextSt"></div>
+      </div>
+      <div class="plat"><div><small>BIN.</small><strong id="nextPlat">–</strong></div></div>
+      <div class="prog"><i id="nextProg"></i></div>
+    </div>
+    <div class="card">
+      <div class="stats">
+        <div class="stat ok"><b id="sOk">0</b><span>in orario</span></div>
+        <div class="stat warn"><b id="sLate">0</b><span>in ritardo</span></div>
+        <div class="stat bad"><b id="sBad">0</b><span>soppressi / +30′</span></div>
+      </div>
+      <div class="punct"><span id="punctTxt">Puntualità</span>
+        <div class="bar"><i id="bOk" style="background:var(--ok)"></i><i id="bLate" style="background:var(--warn)"></i><i id="bBad" style="background:var(--bad)"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <div class="seg" role="tablist" aria-label="Tabellone">
+      <span class="pill" id="pill"></span>
+      <button type="button" role="tab" aria-selected="true" data-mode="partenze">Partenze</button>
+      <button type="button" role="tab" aria-selected="false" data-mode="arrivi">Arrivi</button>
+    </div>
+    <div class="chips" id="chips">
+      <button type="button" class="chip on" data-f="all">Tutti</button>
+      <button type="button" class="chip" data-f="av">Alta velocità</button>
+      <button type="button" class="chip" data-f="ic">Intercity / EC</button>
+      <button type="button" class="chip" data-f="reg">Regionali</button>
+    </div>
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Cerca città o numero treno" aria-label="Cerca">
+    </label>
+  </div>
+
+  <div class="board" role="table" aria-label="Tabellone treni">
+    <div class="head" role="row">
+      <div>Ora</div><div>Treno</div><div id="colPlace">Destinazione</div><div>Stato</div><div>Binario</div>
+    </div>
+    <div id="rows"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </div>
+
+  <footer>
+    <span class="src"><span class="dot" id="dot"></span><span id="srcTxt">Connessione ai dati…</span></span>
+    <span id="upd"></span>
+    <button type="button" class="refresh" id="refresh">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      Aggiorna
+    </button>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // ================= CONFIG =================
+  const STATION = "S01700";               // codice ViaggiaTreno di Milano Centrale
+  const REFRESH_MS = 60000;
+  const API = "https://www.viaggiatreno.it/infomobilita/resteasy/viaggiatreno/";
+  // Proxy CORS: GitHub Pages non può interrogare ViaggiaTreno direttamente.
+  // Puoi forzarne uno tuo con ?proxy=https://tuoproxy/?url=
+  const params = new URLSearchParams(location.search);
+  const PROXIES = [
+    ...(params.get("proxy") ? [params.get("proxy")] : []),
+    "https://corsproxy.io/?url=",
+    "https://api.allorigins.win/raw?url=",
+    "" // diretto
+  ];
+
+  const $ = id => document.getElementById(id);
+  const state = { mode: "partenze", filter: "all", q: "", data: { partenze: [], arrivi: [] }, live: false, last: null, keys: new Set() };
+
+  // ================= CLOCK =================
+  const pad = n => String(n).padStart(2, "0");
+  function tickClock() {
+    const d = new Date();
+    $("time").innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<span class="sec">${pad(d.getSeconds())}</span>`;
+    $("date").textContent = d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    renderNext();
+  }
+
+  // ================= DATA =================
+  const fmtHM = ms => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const clean = s => (s || "").toString().trim();
+  const title = s => clean(s).toLowerCase().replace(/(^|[\s'.\-/(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+  function normalize(arr, mode) {
+    const dep = mode === "partenze";
+    return (Array.isArray(arr) ? arr : []).map(t => {
+      const comp = clean(t.compNumeroTreno);
+      let cat = clean(t.categoriaDescrizione || t.categoria).toUpperCase();
+      if (comp && /^[A-Z]+/.test(comp)) cat = comp.match(/^[A-Z]+/)[0];
+      const num = clean(t.numeroTreno) || comp.replace(/^[A-Z]+\s*/, "");
+      const ts = dep ? t.orarioPartenza : t.orarioArrivo;
+      const time = clean(dep ? t.compOrarioPartenza : t.compOrarioArrivo) || (ts ? fmtHM(ts) : "--:--");
+      const pProg = clean(dep ? t.binarioProgrammatoPartenzaDescrizione : t.binarioProgrammatoArrivoDescrizione);
+      const pEff = clean(dep ? t.binarioEffettivoPartenzaDescrizione : t.binarioEffettivoArrivoDescrizione);
+      const delay = Number.isFinite(+t.ritardo) ? +t.ritardo : 0;
+      return {
+        key: cat + num + time, cat: cat || "TRENO", num, time, ts: ts || null,
+        place: title(dep ? t.destinazione : t.origine) || "—",
+        delay, plat: pEff || pProg || "", platChanged: !!(pEff && pProg && pEff !== pProg),
+        cancelled: t.provvedimento === 1 || /soppress/i.test(clean(t.subTitle)),
+        inStation: !!t.inStazione, running: t.circolante !== false
+      };
+    });
+  }
+
+  async function fetchWithTimeout(url, ms = 9000) {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), ms);
+    try { const r = await fetch(url, { signal: ctl.signal, cache: "no-store" }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+    finally { clearTimeout(to); }
+  }
+
+  let goodProxy = null;
+  async function fetchBoard(type) {
+    const dt = new Date().toString().replace(/\s*\(.*\)\s*$/, "");
+    const target = `${API}${type}/${STATION}/${encodeURIComponent(dt)}`;
+    const list = goodProxy !== null ? [goodProxy, ...PROXIES.filter(p => p !== goodProxy)] : PROXIES;
+    for (const p of list) {
+      try {
+        const url = p ? p + encodeURIComponent(target) : target;
+        const json = await fetchWithTimeout(url);
+        if (Array.isArray(json)) { goodProxy = p; return json; }
+      } catch (e) { /* prova il successivo */ }
+    }
+    throw new Error("Nessuna sorgente raggiungibile");
+  }
+
+  // ---------- DEMO (usato solo se i dati reali non sono raggiungibili) ----------
+  function demo(mode) {
+    const routes = [
+      ["FR","Roma Termini","Firenze S.M.N. · Roma"],["FR","Napoli Centrale","Bologna · Firenze · Roma"],["FR","Venezia S. Lucia","Brescia · Verona · Padova"],
+      ["FR","Torino Porta Nuova","Novara"],["FR","Salerno","Bologna · Roma · Napoli"],["FR","Paris Gare de Lyon","Torino · Lyon"],
+      ["EC","Zürich HB","Como · Lugano · Arth-Goldau"],["EC","Genève","Domodossola · Brig · Lausanne"],["EC","Basel SBB","Lugano · Bellinzona"],
+      ["IC","Genova Piazza Principe","Pavia · Voghera"],["IC","Bari Centrale","Bologna · Ancona · Pescara"],["IC","Ventimiglia","Genova · Savona · Sanremo"],
+      ["RV","Tirano","Lecco · Sondrio"],["RV","Verona Porta Nuova","Treviglio · Brescia"],["REG","Chiasso","Monza · Como S. Giovanni"],
+      ["REG","Bergamo","Pioltello · Treviglio"],["MXP","Malpensa Aeroporto","Milano Porta Garibaldi · Saronno"],["RV","Domodossola","Gallarate · Arona"],
+      ["FR","Reggio Calabria","Roma · Napoli · Salerno"],["IC","Trieste Centrale","Brescia · Verona · Venezia Mestre"],["REG","Lecco","Monza · Carnate"],["RV","Piacenza","Lodi · Codogno"]
+    ];
+    const base = new Date(); base.setSeconds(0, 0);
+    const seed = base.getHours() * 60 + (mode === "arrivi" ? 7 : 0);
+    let rnd = seed; const r = () => (rnd = (rnd * 9301 + 49297) % 233280) / 233280;
+    const out = []; let t = base.getTime() - 4 * 60000;
+    for (let i = 0; i < 24; i++) {
+      t += (2 + Math.floor(r() * 6)) * 60000;
+      if (i % routes.length === 0) for (let k = routes.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [routes[k], routes[j]] = [routes[j], routes[k]]; }
+      const [cat, place, via] = routes[i % routes.length];
+      const rr = r();
+      const delay = rr < .55 ? 0 : rr < .8 ? 1 + Math.floor(r() * 9) : rr < .95 ? 10 + Math.floor(r() * 25) : 40 + Math.floor(r() * 40);
+      const plat = String(1 + Math.floor(r() * 24));
+      out.push({
+        key: cat + i + seed, cat, num: String(cat === "FR" ? 9500 + Math.floor(r() * 400) : cat === "EC" ? 300 + Math.floor(r() * 30) : cat === "IC" ? 600 + Math.floor(r() * 90) : 2500 + Math.floor(r() * 2500)),
+        time: fmtHM(t), ts: t, place: mode === "arrivi" ? place.replace("Malpensa Aeroporto", "Malpensa Aeroporto T1") : place, via,
+        delay, plat, platChanged: r() < .07, cancelled: r() < .03, inStation: t - Date.now() < 10 * 60000, running: true
+      });
+    }
+    return out;
+  }
+
+  async function load() {
+    $("refresh").classList.add("spin"); setTimeout(() => $("refresh").classList.remove("spin"), 650);
+    try {
+      const [p, a] = await Promise.all([fetchBoard("partenze"), fetchBoard("arrivi")]);
+      state.data.partenze = normalize(p, "partenze");
+      state.data.arrivi = normalize(a, "arrivi");
+      state.live = true;
+    } catch (e) {
+      state.data.partenze = demo("partenze");
+      state.data.arrivi = demo("arrivi");
+      state.live = false;
+    }
+    state.last = new Date();
+    renderAll();
+  }
+
+  // ================= RENDER =================
+  const GROUPS = { av: ["FR","FA","FB","ITA","AV","ES"], ic: ["IC","ICN","EC","EN","TGV","NJ","RJ"], reg: ["REG","RV","R","S","MXP","SUB"] };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function status(t) {
+    if (t.cancelled) return ["bad", "Soppresso"];
+    if (t.delay >= 30) return ["bad", `+${t.delay}′ ritardo`];
+    if (t.delay >= 5) return ["warn", `+${t.delay}′ ritardo`];
+    if (t.delay > 0) return ["warn", `+${t.delay}′`];
+    if (state.mode === "partenze" && t.inStation && t.plat) return ["info", "In stazione"];
+    return ["ok", "In orario"];
+  }
+  const expected = t => t.delay > 0 && t.time.includes(":") ? (() => { const [h, m] = t.time.split(":").map(Number); const x = h * 60 + m + t.delay; return `${pad(Math.floor(x / 60) % 24)}:${pad(x % 60)}`; })() : "";
+  const minsTo = t => { if (!t.time.includes(":")) return null; const now = new Date(); const [h, m] = t.time.split(":").map(Number); const d = new Date(now); d.setHours(h, m + (t.delay || 0), 0, 0); let diff = (d - now) / 60000; if (diff < -720) diff += 1440; return diff; };
+
+  function filtered() {
+    const q = state.q.toLowerCase();
+    return state.data[state.mode].filter(t =>
+      (state.filter === "all" || (GROUPS[state.filter] || []).includes(t.cat)) &&
+      (!q || t.place.toLowerCase().includes(q) || t.num.includes(q) || (t.via || "").toLowerCase().includes(q)));
+  }
+
+  function renderRows() {
+    const list = filtered();
+    const host = $("rows");
+    if (!list.length) { host.innerHTML = `<div class="empty">Nessun treno corrisponde ai filtri.</div>`; return; }
+    const newKeys = new Set();
+    host.innerHTML = list.map((t, i) => {
+      newKeys.add(t.key);
+      const [cls, txt] = status(t);
+      const m = minsTo(t);
+      const boarding = state.mode === "partenze" && !t.cancelled && m !== null && m >= -1 && m <= 5;
+      const exp = expected(t);
+      const isNew = !state.keys.has(t.key);
+      return `<div class="tr${isNew ? " flip" : ""}${boarding ? " boarding" : ""}${t.cancelled ? " cancel" : ""}" role="row" style="animation-delay:${Math.min(i, 14) * 45}ms">
+        <div class="t-time" role="cell">${esc(t.time)}${exp ? `<small>prev. ${exp}</small>` : ""}</div>
+        <div class="t-train" role="cell"><span class="badge ${esc(t.cat)}">${esc(t.cat)}</span><span class="num">${esc(t.num)}</span></div>
+        <div class="t-dest" role="cell"><b>${esc(t.place)}</b>${t.via ? `<small>${esc(t.via)}</small>` : boarding ? `<small>In partenza</small>` : ""}</div>
+        <div class="t-stat" role="cell"><span class="st ${cls}">${txt}</span></div>
+        <div class="t-plat${t.platChanged ? " chg" : ""}${t.plat ? "" : " none"}" role="cell" title="${t.platChanged ? "Cambio binario" : "Binario"}">${t.plat ? esc(t.plat) : "–"}</div>
+      </div>`;
+    }).join("");
+    state.keys = newKeys;
+  }
+
+  function renderStats() {
+    const l = state.data[state.mode];
+    const ok = l.filter(t => !t.cancelled && t.delay < 5).length;
+    const late = l.filter(t => !t.cancelled && t.delay >= 5 && t.delay < 30).length;
+    const bad = l.filter(t => t.cancelled || t.delay >= 30).length;
+    const tot = l.length || 1;
+    $("sOk").textContent = ok; $("sLate").textContent = late; $("sBad").textContent = bad;
+    $("bOk").style.width = ok / tot * 100 + "%"; $("bLate").style.width = late / tot * 100 + "%"; $("bBad").style.width = bad / tot * 100 + "%";
+    $("punctTxt").textContent = `Puntualità ${state.mode}: ${Math.round(ok / tot * 100)}% entro 5 minuti`;
+    const worst = [...l].filter(t => !t.cancelled).sort((a, b) => b.delay - a.delay)[0];
+    const changed = l.filter(t => t.platChanged);
+    const canc = l.filter(t => t.cancelled);
+    const msgs = [`${state.live ? "Dati in tempo reale ViaggiaTreno" : "Modalità dimostrativa: dati simulati"} · ${l.length} treni in ${state.mode}`];
+    if (worst && worst.delay >= 10) msgs.push(`Ritardo maggiore: ${worst.cat} ${worst.num} ${state.mode === "partenze" ? "per" : "da"} ${worst.place}, +${worst.delay}′`);
+    changed.forEach(t => msgs.push(`Cambio binario: ${t.cat} ${t.num} ${t.place} → binario ${t.plat}`));
+    canc.forEach(t => msgs.push(`Soppresso: ${t.cat} ${t.num} ${t.place} delle ${t.time}`));
+    msgs.push("Prestare attenzione agli annunci sonori e ai monitor di stazione");
+    $("ticker").textContent = msgs.join("   ✦   ");
+  }
+
+  function renderNext() {
+    const dep = state.mode === "partenze";
+    const l = state.data[state.mode].filter(t => !t.cancelled).map(t => ({ t, m: minsTo(t) })).filter(x => x.m !== null && x.m >= -1).sort((a, b) => a.m - b.m);
+    $("nextLbl").textContent = dep ? "Prossima partenza" : "Prossimo arrivo";
+    if (!l.length) { $("nextDest").textContent = "—"; return; }
+    const { t, m } = l[0];
+    $("nextDest").textContent = (dep ? "" : "da ") + t.place;
+    $("nextTime").textContent = expected(t) || t.time;
+    const s = Math.max(0, Math.round(m * 60));
+    $("nextCd").textContent = s <= 30 ? (dep ? "in partenza" : "in arrivo") : `tra ${Math.floor(s / 60)}′ ${pad(s % 60)}″`;
+    $("nextTrain").innerHTML = `<span class="badge ${esc(t.cat)}">${esc(t.cat)}</span><span class="num">${esc(t.num)}</span>`;
+    const [cls, txt] = status(t);
+    $("nextSt").innerHTML = `<span class="st ${cls}">${txt}</span>`;
+    $("nextPlat").textContent = t.plat || "–";
+    $("nextProg").style.width = Math.max(0, Math.min(100, 100 - m / 15 * 100)) + "%";
+  }
+
+  function renderFooter() {
+    $("dot").className = "dot " + (state.live ? "live" : "demo");
+    $("srcTxt").textContent = state.live ? "Live · fonte ViaggiaTreno (RFI/Trenitalia)" : "Demo · dati reali non raggiungibili, orari simulati";
+    $("upd").textContent = state.last ? `Ultimo aggiornamento ${state.last.toLocaleTimeString("it-IT")} · ogni 60 s` : "";
+  }
+
+  function renderAll() {
+    $("colPlace").textContent = state.mode === "partenze" ? "Destinazione" : "Provenienza";
+    renderRows(); renderStats(); renderNext(); renderFooter();
+  }
+
+  // ================= UI =================
+  function movePill() {
+    const b = document.querySelector('.seg button[aria-selected="true"]');
+    const pill = $("pill"); pill.style.left = b.offsetLeft + "px"; pill.style.width = b.offsetWidth + "px";
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-selected", x === b));
+    state.mode = b.dataset.mode; state.keys = new Set(); movePill(); renderAll();
+  }));
+  $("chips").addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
+    state.filter = c.dataset.f; renderRows();
+  });
+  let qt; $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value.trim().slice(0, 40); renderRows(); }, 150); });
+  $("refresh").addEventListener("click", load);
+  window.addEventListener("resize", movePill);
+  document.fonts && document.fonts.ready.then(movePill);
+
+  movePill(); tickClock(); setInterval(tickClock, 1000);
+  load(); setInterval(load, REFRESH_MS);
+})();
+</script>
+</body>
+</html>
