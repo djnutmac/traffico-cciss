@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cielo sopra casa ✈️</title>
@@ -159,15 +159,16 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:10px 0 24px}
     <option value="auto">Automatica (prova tutte)</option><option value="adsblol">adsb.lol</option>
     <option value="airplaneslive">airplanes.live</option><option value="adsbfi">adsb.fi</option><option value="opensky">OpenSky Network</option></select></label>
   <label>Proxy CORS personale (opzionale)<input id="sProxy" placeholder="es. https://mio-proxy.workers.dev/?url="></label>
-  <span class="hint">Non obbligatorio: l’app prova da sola la richiesta diretta e poi alcuni proxy pubblici. Un proxy tuo (Cloudflare Worker, vedi worker.js) è più affidabile.</span>
+  <span class="hint">La ricezione aerei usa automaticamente il Worker aerei già attivo. Non serve configurare un proxy.</span>
   <label class="chk"><input id="sGround" type="checkbox"> Mostra anche aerei a terra</label>
   <div class="row"><button type="button" id="sClear" class="danger">🗑️ Svuota passaggi</button><button value="cancel">Annulla</button><button value="ok" class="primary">Salva</button></div>
 </form></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 /* ================== CONFIG ================== */
-const DEF={lat:45.305924,lon:8.859426,radiusKm:30,passKm:8,source:'auto',proxy:'',refresh:10,ground:false};
+const DEF={lat:45.305924,lon:8.859426,radiusKm:30,passKm:8,source:'auto',proxy:'',refresh:12,ground:false};
 let CFG;try{CFG=Object.assign({},DEF,JSON.parse(localStorage.getItem('csc_cfg')||'{}'));}catch(e){CFG={...DEF};}
+CFG.source='auto';CFG.proxy='';CFG.refresh=Math.max(10,CFG.refresh);
 const $=s=>document.querySelector(s);
 const toRad=d=>d*Math.PI/180,toDeg=r=>r*180/Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -379,6 +380,7 @@ const OSCAT={2:'A1',3:'A2',4:'A3',5:'A4',6:'A5',7:'A6',8:'A7'};
 function parseOpensky(j){return(j.states||[]).filter(s=>s[6]!=null).map(s=>({hex:s[0],flight:(s[1]||'').trim(),reg:'',type:'',desc:'',ownOp:'',lat:s[6],lon:s[5],onGround:!!s[8],
  altFt:(s[7]??s[13]??0)*3.28084,gs:s[9]!=null?s[9]*1.94384:null,track:s[10],vr:s[11]!=null?s[11]*196.85:0,squawk:s[14]||'',cat:OSCAT[s[17]]||'',seenPos:Math.max(0,(j.time||0)-(s[3]||j.time||0)),x:{gAlt:s[13]!=null?s[13]*3.28084:undefined,country:s[2]}}));}
 const SOURCES={
+ worker:{n:'Flightradar24 · Worker aerei'},
  adsblol:{n:'adsb.lol',u:(a,o,nm)=>`https://api.adsb.lol/v2/point/${a}/${o}/${nm}`,p:parseReadsb},
  airplaneslive:{n:'airplanes.live',u:(a,o,nm)=>`https://api.airplanes.live/v2/point/${a}/${o}/${nm}`,p:parseReadsb},
  adsbfi:{n:'adsb.fi',u:(a,o,nm)=>`https://opendata.adsb.fi/api/v2/lat/${a}/lon/${o}/dist/${nm}`,p:parseReadsb},
@@ -397,24 +399,37 @@ function proxyList(){const own=CFG.proxy?[{n:'proxy personale',f:u=>CFG.proxy.in
 async function rawJSON(u,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e;}return JSON.parse(await r.text());}finally{clearTimeout(t);}}
 // prova ogni combinazione fonte×proxy finché una risponde
-async function fetchAircraft(){const nm=Math.ceil(CFG.radiusKm/1.852);const keys=Object.keys(SOURCES);
- const srcs=CFG.source!=='auto'?[CFG.source]:(state.source?[state.source,...keys.filter(k=>k!==state.source)]:keys);let last;
- for(const p of proxyList())for(const k of srcs){
-  state.trying=`${SOURCES[k].n} ${p.n==='diretto'?'diretto':'via '+p.n}`;updateStatus();
-  try{const j=await rawJSON(p.f(SOURCES[k].u(CFG.lat,CFG.lon,nm)),8000);if(!j||(!j.ac&&!j.aircraft&&!j.states&&j.states!==null))throw new Error('risposta non valida');
-   state.source=k;state.proxy=p.n;localStorage.setItem('csc_proxy',p.n);return SOURCES[k].p(j);}catch(e){last=e;}}
- state.proxy=null;throw last||new Error('nessuna fonte');}
+const WORKER='https://aerei.djnutmac.workers.dev';
+async function fetchAircraft(){
+ state.trying='Flightradar24 via Worker aerei'; updateStatus();
+ const u=new URL(WORKER+'/ac');
+ u.searchParams.set('lat',CFG.lat);u.searchParams.set('lon',CFG.lon);
+ u.searchParams.set('dist',Math.ceil(CFG.radiusKm/1.852));
+ const j=await rawJSON(u.toString(),12000);
+ if(!j||j.ok===false||!Array.isArray(j.ac))throw new Error(j?.error||'Risposta Worker non valida');
+ state.source='worker';state.proxy=null;
+ return parseReadsb(j).map((a,i)=>{
+  const raw=j.ac.find(x=>String(x.hex).replace('~','').toLowerCase()===a.hex)||{};
+  a.origin=raw.orig_iata||'';a.destination=raw.dest_iata||'';
+  return a;
+ });
+}
 // per adsbdb uso lo stesso proxy che ha funzionato (o diretto)
 async function getJSON(u,ms=9000){const l=proxyList();let last;for(const p of l.slice(0,3)){try{return await rawJSON(p.f(u),ms);}catch(e){last=e;if(e.status===404)throw e;}}throw last;}
 
 /* ================== ARRICCHIMENTO (adsbdb) ================== */
 const enrich=new Map(),queue=[];let busy=false;
 const ekey=s=>s.hex+'|'+(s.d.flight||'');
-function enqueue(s){const k=ekey(s);if(enrich.has(k)||queue.includes(k))return;queue.push(k);runQueue();}
-async function runQueue(){if(busy)return;busy=true;while(queue.length){const k=queue.shift();const[hex,cs]=k.split('|');const res={ac:null,route:null};
- try{const j=await getJSON(`https://api.adsbdb.com/v0/aircraft/${hex}${cs?`?callsign=${encodeURIComponent(cs)}`:''}`);res.ac=j.response?.aircraft||null;res.route=j.response?.flightroute||null;}
- catch(e){if(cs){try{const j2=await getJSON(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(cs)}`);res.route=j2.response?.flightroute||null;}catch(e2){}}}
- enrich.set(k,res);const s=state.ac.get(hex);if(s){s.I=info(s);}dirty=true;await sleep(300);}busy=false;}
+function enqueue(s){
+ // Il Worker fornisce già la rotta; nessuna richiesta ai proxy CORS pubblici.
+ const k=ekey(s),d=s.d;
+ if(enrich.has(k))return;
+ const airport=code=>code?{iata_code:code,icao_code:code,name:code}:null;
+ enrich.set(k,{ac:null,route:(d.origin||d.destination)?{
+  origin:airport(d.origin),destination:airport(d.destination)
+ }:null});
+ s.I=info(s);
+}
 function opCode(cs,rt){const m=(cs||'').toUpperCase().match(/^([A-Z]{3})\d/);if(m)return m[1];return rt?.airline?.icao||'';}
 function info(s){const d=s.d,e=enrich.get(ekey(s))||{},ac=e.ac||{},rt=e.route||null;
  const code=opCode(d.flight,rt),reg=d.reg||ac.registration||'',L=livery(code,reg),type=d.type||ac.icao_type||'',kind=kindOf(type,d.cat);
